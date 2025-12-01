@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CZN Save Data Calculator - Compact Horizontal</title>
+    <style>
+        /* === TEMA MODERN MATTE (COMPACT & HORIZONTAL) === */
+        :root {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-primary: #3b82f6;
+            --border-color: #334155;
+            
+            --status-safe-bg: #10b981;
+            --status-risk-bg: #ef4444;
+            
+            --radius-md: 6px;
+            --radius-lg: 10px;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 15px;
+            font-size: 14px;
+            line-height: 1.4;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        /* Layout Utama: Kiri (Input) - Kanan (Hasil) */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 260px; /* Kiri Fleksibel, Kanan Fixed Kecil */
+            gap: 15px;
+            max-width: 1400px;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        /* === HEADER === */
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 20px;
+            background-color: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            margin-bottom: 5px;
+        }
+
+        .header-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: var(--bg-input);
+            object-fit: cover;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        header p { margin: 0; color: var(--text-secondary); font-size: 0.8rem; }
+
+        /* === INPUT SECTION === */
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+        }
+
+        /* Grid Horizontal untuk Input */
+        .input-grid {
+            display: grid;
+            /* Kolom otomatis menyesuaikan lebar (min 200px) */
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); 
+            gap: 12px; 
+        }
+
+        .form-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(255,255,255,0.02);
+            padding: 6px 10px;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+        }
+
+        .form-group:hover {
+            border-color: var(--border-color);
+            background-color: rgba(255,255,255,0.04);
+        }
+
+        /* Highlight khusus untuk Tier */
+        .form-group.highlight {
+            background-color: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .form-group label {
+            display: flex;
+            flex-direction: column;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+
+        .form-group label small {
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            margin-top: 1px;
+        }
+
+        /* Stepper Compact */
+        .input-stepper {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-input);
+            border-radius: var(--radius-md);
+            height: 28px;
+        }
+
+        .stepper-btn {
+            background: none; border: none;
+            color: var(--text-primary);
+            width: 24px;
+            height: 100%;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .stepper-btn:hover { background-color: rgba(255,255,255,0.1); }
+
+        input[type="number"] {
+            width: 36px;
+            height: 100%;
+            background: transparent; border: none;
+            color: var(--text-primary);
+            text-align: center; font-weight: 600; font-size: 0.9rem;
+            -moz-appearance: textfield;
+        }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        /* === SIDEBAR KANAN (HASIL) === */
+        .sidebar-right {
+            position: sticky;
+            top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .results-card {
+            padding: 15px;
+            text-align: center;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 6px;
+        }
+        .result-row:last-child { border: none; margin-bottom: 0; padding-bottom: 0; }
+        
+        .res-val { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
+
+        /* Progress Bar Compact */
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 4px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+        .progress-fill { height: 100%; width: 0%; transition: width 0.3s, background 0.3s; }
+
+        /* Status Box */
+        #status-output {
+            padding: 8px;
+            font-weight: 700;
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            text-transform: uppercase;
+        }
+        .safe { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .risk { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        /* Reset Button */
+        #reset-button {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        #reset-button:hover { background-color: var(--bg-input); color: white; border-color: var(--text-secondary); }
+
+        /* Rules Accordion */
+        details.rules {
+            grid-column: 1 / -1;
+            margin-bottom: 10px;
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+        details.rules summary {
+            padding: 8px 15px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--accent-primary);
+            list-style: none;
+            display: flex; justify-content: space-between;
+        }
+        details.rules summary::after { content: '+'; font-weight: bold; }
+        details.rules[open] summary { border-bottom: 1px solid var(--border-color); }
+        details.rules[open] summary::after { content: '-'; }
+        
+        .rules-content {
+            padding: 10px 15px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .rules-content ul { padding-left: 18px; margin: 4px 0; }
+        .rules-content li { margin-bottom: 3px; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+            .sidebar-right { position: static; order: -1; display: grid; grid-template-columns: 1fr 1fr; }
+            .results-card { margin-bottom: 0; }
+            header { flex-direction: column; text-align: center; }
+            .rules-content { grid-template-columns: 1fr; }
+            .input-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <header>
+        <img src="logo.webp" alt="Logo" class="header-logo" onerror="this.style.display='none'">
+        <div>
+            <h1>CZN Save Data Calculator</h1>
+            <p>RHOEN23</p>
+        </div>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+        
+        <details class="rules">
+            <summary>Panduan Singkat</summary>
+            <div class="rules-content">
+                <div>
+                    <strong>Poin & Biaya:</strong>
+                    <ul>
+                        <li><strong>Limit:</strong> 30 + 10 * (Tier - 1).</li>
+                        <li><strong>Monster:</strong> +80 | <strong>Neutral:</strong> +20.</li>
+                        <li><strong>Epiphanies:</strong> Common (+10), Divine (+20).</li>
+                    </ul>
+                </div>
+                <div>
+                    <strong>Aturan Khusus:</strong>
+                    <ul>
+                        <li><strong>Kumulatif (Removals/Dupe):</strong> 0, 10, 30, 50, 70 (Max).</li>
+                        <li><strong>Char Removal:</strong> Biaya kumulatif + 20 Poin.</li>
+                        <li><strong>GRATIS (0):</strong> Forbidden Neutral, Vivid Memories, Char Epiphany.</li>
+                    </ul>
+                </div>
+            </div>
+        </details>
+
+        <form id="calculator-form" class="card">
+            <div class="input-grid">
+                
+                <div class="form-group highlight">
+                    <label>Save Data Tier (x) <small>Base Limit</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="run-tier" min="1" value="1">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Neutral Cards <small>+20 Poin</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="neutral-cards" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Monster Cards <small>+80 Poin</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="monster-cards" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Common Epiphany <small>+10 Poin</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="common-epiphanies" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Card Conversions <small>+10 Poin</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="card-conversions" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Common Removals <small>0, 10, 30...</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="common-removals" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Divine Epiphany <small>+20 Poin</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="divine-epiphanies" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Char Removals <small>Common + 20</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="char-removals" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Duplications <small>0, 10, 30...</small></label>
+                    <div class="input-stepper">
+                        <button type="button" class="stepper-btn minus">-</button>
+                        <input type="number" id="card-duplications" min="0" value="0">
+                        <button type="button" class="stepper-btn plus">+</button>
+                    </div>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <div class="sidebar-right">
+        <div class="card results-card">
+            <div class="result-row">
+                <span>Batas Poin</span>
+                <span class="res-val" id="limit-output">30</span>
+            </div>
+            <div class="result-row">
+                <span>Total Poin</span>
+                <span class="res-val" id="points-output">0</span>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-bar-fill" style="background-color: #10b981;"></div>
+            </div>
+
+            <div id="status-output" class="safe">AMAN</div>
+        </div>
+        
+        <button type="button" id="reset-button">Reset</button>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const resetButton = document.getElementById('reset-button');
+
+        // Mapping Inputs
+        const inputs = {
+            tier: document.getElementById('run-tier'),
+            neutral: document.getElementById('neutral-cards'),
+            monster: document.getElementById('monster-cards'),
+            commonEpiphany: document.getElementById('common-epiphanies'),
+            divineEpiphany: document.getElementById('divine-epiphanies'),
+            conversion: document.getElementById('card-conversions'),
+            charRemoval: document.getElementById('char-removals'),
+            commonRemoval: document.getElementById('common-removals'),
+            duplication: document.getElementById('card-duplications')
+        };
+
+        const outputs = {
+            limit: document.getElementById('limit-output'),
+            points: document.getElementById('points-output'),
+            status: document.getElementById('status-output'),
+            bar: document.getElementById('progress-bar-fill')
+        };
+
+        const cumulativeCosts = [0, 10, 30, 50, 70];
+
+        function getCumulativeCost(count) {
+            let total = 0;
+            for (let i = 1; i <= count; i++) {
+                const costIndex = Math.min(i - 1, cumulativeCosts.length - 1);
+                total += cumulativeCosts[costIndex];
+            }
+            return total;
+        }
+
+        function getCumulativeCostChar(count) {
+            let total = 0;
+            for (let i = 1; i <= count; i++) {
+                const costIndex = Math.min(i - 1, cumulativeCosts.length - 1);
+                total += (cumulativeCosts[costIndex] + 20);
+            }
+            return total;
+        }
+
+        function calculate() {
+            const vals = {};
+            for (const key in inputs) {
+                vals[key] = parseInt(inputs[key].value) || 0;
+            }
+            // Pastikan Tier minimal 1
+            vals.tier = Math.max(1, vals.tier);
+
+            // Hitung Limit
+            const pointLimit = 30 + 10 * (vals.tier - 1);
+
+            // Hitung Total
+            let totalPoints = 0;
+            totalPoints += vals.neutral * 20;
+            totalPoints += vals.monster * 80;
+            totalPoints += vals.commonEpiphany * 10;
+            totalPoints += vals.divineEpiphany * 20;
+            totalPoints += vals.conversion * 10;
+            totalPoints += getCumulativeCostChar(vals.charRemoval);
+            totalPoints += getCumulativeCost(vals.commonRemoval);
+            totalPoints += getCumulativeCost(vals.duplication);
+
+            // Update UI
+            outputs.limit.textContent = pointLimit;
+            outputs.points.textContent = totalPoints;
+
+            let percent = (pointLimit > 0) ? (totalPoints / pointLimit) * 100 : 0;
+            
+            if (totalPoints <= pointLimit) {
+                outputs.status.textContent = 'AMAN';
+                outputs.status.className = 'safe';
+                outputs.bar.style.backgroundColor = '#10b981';
+                outputs.bar.style.width = Math.min(percent, 100) + '%';
+            } else {
+                outputs.status.textContent = 'OVER';
+                outputs.status.className = 'risk';
+                outputs.bar.style.backgroundColor = '#ef4444';
+                outputs.bar.style.width = '100%';
+            }
+        }
+
+        // --- Event Listeners ---
+        const container = document.querySelector('.container');
+        
+        container.addEventListener('click', (e) => {
+            if (e.target.matches('.stepper-btn')) {
+                const input = e.target.parentElement.querySelector('input');
+                if (!input) return;
+                let val = parseInt(input.value) || 0;
+                const min = parseInt(input.min);
+
+                if (e.target.classList.contains('plus')) val++;
+                else if (e.target.classList.contains('minus')) val = Math.max(min, val - 1);
+
+                input.value = val;
+                calculate();
+            }
+        });
+
+        container.addEventListener('input', (e) => {
+            if (e.target.tagName === 'INPUT') calculate();
+        });
+
+        // --- LOGIKA RESET BARU ---
+        resetButton.addEventListener('click', () => {
+            // Kita tidak pakai form.reset() karena akan mereset semuanya ke default HTML
+            // Melainkan kita loop manual field mana yang mau di-NOL-kan
+            
+            for (const key in inputs) {
+                if (key !== 'tier') { 
+                    // Reset semua KECUALI Tier
+                    inputs[key].value = 0; 
+                }
+            }
+            
+            // Tier tidak diapa-apakan (tetap nilai terakhir)
+            calculate();
+        });
+
+        calculate();
+    });
+</script>
+
+</body>
+</html>
